@@ -1,0 +1,32 @@
+# Eye Event Labeler settings.
+# Copy this file to "eyelabel.toml" and edit it. To label another subject,
+# change [subject]; nothing else needs to change and no code is edited.
+# Relative paths are taken from the folder this file is in.
+
+[subject]
+id = "Sub01_02"                      # also the name of the results folder
+data_file = "CircleMaze_Sub01_02.mat"
+# data_variable = "CircleMaze_Sub01_02"  # only needed if the file holds several variables
+eye = "left"                         # "left" or "right"
+drop_last_trials = 1                 # trials ignored at the end of the recording
+
+[screen]
+width_cm = 54
+height_cm = 30
+eye_distance_cm = 58
+degree_conversion = "atan"           # "atan" (exact) or "linear" (as in V11)
+
+[filter]
+sgolay_order = 2
+sgolay_window = 11                   # samples, odd
+gap_factor = 1.5                     # a time step this many times the median is a gap
+
+[display]
+window_seconds = 2.0
+window_overlap_seconds = 0.0
+
+[events]
+types = ["Saccade", "Smooth", "Fixation", "OKN", "SaccSmooth", "Noise"]
+
+[results]
+root = "Results"                     # autosaves go to <root>/<id>/tmpResults

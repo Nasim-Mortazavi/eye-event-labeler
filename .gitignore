@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Participant data and results never go into the repository
+*.mat
+Results/
+*.log
+
+# ...except the small made-up reference recording used by the tests
+!tests/data/*.mat
+
+# Local settings (copy eyelabel.example.toml to eyelabel.toml)
+eyelabel.toml

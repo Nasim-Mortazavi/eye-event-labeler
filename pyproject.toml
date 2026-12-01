@@ -1,0 +1,55 @@
+[project]
+name = "eye-event-labeler"
+dynamic = ["version"]
+description = "Hand-label eye-movement events (saccade, pursuit, fixation, OKN) on Tobii gaze recordings."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Nasim" }]
+keywords = ["eye tracking", "saccade", "annotation", "Tobii"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering",
+]
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "PySide6-Essentials>=6.6",
+    "pyqtgraph>=0.13.7",
+]
+
+[project.scripts]
+eyelabel = "eyelabel.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/eyelabel/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/eyelabel"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "PT", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["PT011"]
