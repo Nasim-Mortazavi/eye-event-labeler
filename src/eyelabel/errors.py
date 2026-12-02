@@ -13,3 +13,7 @@ class SettingsError(EyeLabelError):
 
 class DataError(EyeLabelError):
     """A recording file cannot be read or does not hold what is expected."""
+
+
+class SessionError(EyeLabelError):
+    """A session file (the autosave of the labels) cannot be written or read."""

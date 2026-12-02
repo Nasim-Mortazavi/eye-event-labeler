@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import math
 from dataclasses import asdict, dataclass
-from datetime import datetime
 from typing import Any
 
 import numpy as np
@@ -18,6 +17,22 @@ from eyelabel.recording import Recording
 
 #: Name of each plot, as stored with an event (same names as V11/V12).
 AXIS_NAMES: tuple[str, ...] = ("X_ax", "Y_ax", "Pupil")
+
+
+@dataclass(frozen=True)
+class Label:
+    """What the person labelling decided: which samples, on which plot, which type.
+
+    An :class:`Event` is a label plus the numbers measured for it. Only the
+    label has to be kept; the numbers can be measured again at any time.
+    """
+
+    type: str
+    start_index: int
+    end_index: int  #: last sample of the event (inclusive)
+    axis: int  #: 0 = x, 1 = y, 2 = pupil
+    window: int | None = None  #: window it was labelled in, counted from 1; None if unknown
+    labelled_at: str | None = None  #: local time, ISO 8601; None if unknown
 
 
 @dataclass(frozen=True)
@@ -47,11 +62,23 @@ class Event:
     max_speed_axis: float  #: peak speed on the selected axis only (NaN for pupil)
     max_acceleration_axis: float  #: peak acceleration on the selected axis only
     window: int  #: window on screen when it was labelled, counted from 1
-    labelled_at: str  #: local time, ISO 8601
+    labelled_at: str | None  #: local time, ISO 8601; None if unknown (old label files)
 
     @property
     def axis_name(self) -> str:
         return AXIS_NAMES[self.axis]
+
+    @property
+    def label(self) -> Label:
+        """The decision behind this event, without the measured numbers."""
+        return Label(
+            type=self.type,
+            start_index=self.start_index,
+            end_index=self.end_index,
+            axis=self.axis,
+            window=self.window,
+            labelled_at=self.labelled_at,
+        )
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -70,7 +97,8 @@ def measure_event(
     """Measure the event between samples ``first`` and ``last`` (either order).
 
     If the first or last sample is invalid, the nearest valid sample inside
-    the selection is used for the amplitudes.
+    the selection is used for the amplitudes. ``labelled_at`` is stored as
+    given; the session fills it in when a label is made.
     """
     if not 0 <= axis < len(AXIS_NAMES):
         raise ValueError(f"axis must be 0, 1 or 2, not {axis}")
@@ -118,7 +146,7 @@ def measure_event(
         max_speed_axis=max_speed_axis,
         max_acceleration_axis=max_acceleration_axis,
         window=int(window),
-        labelled_at=labelled_at or datetime.now().isoformat(timespec="seconds"),
+        labelled_at=labelled_at,
     )
 
 

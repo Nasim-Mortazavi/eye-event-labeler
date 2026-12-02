@@ -6,7 +6,7 @@ import math
 import numpy as np
 import pytest
 
-from eyelabel.events import AXIS_NAMES, measure_event
+from eyelabel.events import AXIS_NAMES, Label, measure_event
 
 from .conftest import expected_amplitudes
 
@@ -76,7 +76,12 @@ def test_event_is_json_ready_and_immutable(recording, kinematics):
     data = json.loads(json.dumps(ev.to_dict()))
     assert data["type"] == "Saccade"
     assert data["start_index"] == START
-    assert len(ev.labelled_at) == 19  # 2026-12-01T10:16:45
+    assert ev.labelled_at is None  # measuring does not stamp the time; the session does
     with pytest.raises(AttributeError):
         ev.type = "Noise"  # type: ignore[misc]
     assert len(AXIS_NAMES) == 3
+
+
+def test_label_is_the_decision_without_the_numbers(recording, kinematics):
+    ev = measure_event(recording, kinematics, START, END, 1, "Saccade", 2, "2026-12-02T09:30:00")
+    assert ev.label == Label("Saccade", START, END, 1, 2, "2026-12-02T09:30:00")

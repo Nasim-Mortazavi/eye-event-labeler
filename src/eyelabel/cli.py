@@ -2,6 +2,8 @@
 
     eyelabel --version
     eyelabel info [--settings eyelabel.toml] [recording.mat]
+    eyelabel sessions [--settings eyelabel.toml]
+    eyelabel import-matlab old_labels.mat [recording.mat] [--settings eyelabel.toml]
 
 The labelling window is added in a later step and will be the default action.
 """
@@ -16,10 +18,13 @@ from dataclasses import replace
 from pathlib import Path
 
 from eyelabel import __version__
-from eyelabel.errors import EyeLabelError
+from eyelabel.errors import EyeLabelError, SessionError
 from eyelabel.kinematics import compute_kinematics
+from eyelabel.legacy import import_legacy_labels
 from eyelabel.recording import load_recording
+from eyelabel.session import Session
 from eyelabel.settings import Settings
+from eyelabel.storage import SessionStore, list_session_files, read_session
 from eyelabel.windowing import WindowLayout
 
 DEFAULT_SETTINGS_FILE = "eyelabel.toml"
@@ -35,13 +40,34 @@ def build_parser() -> argparse.ArgumentParser:
 
     info = commands.add_parser("info", help="summarise a recording without opening a window")
     info.add_argument("recording", nargs="?", type=Path, help="recording .mat file")
-    info.add_argument(
+    _add_settings_option(info)
+    info.set_defaults(run=_run_info)
+
+    sessions = commands.add_parser("sessions", help="list the saved sessions of the subject")
+    _add_settings_option(sessions)
+    sessions.set_defaults(run=_run_sessions)
+
+    importer = commands.add_parser(
+        "import-matlab",
+        help="turn a label file of the MATLAB GUI (V10, V11, V12) into a session",
+        description=(
+            "Read the labels of an old .mat label file, check them against the recording, "
+            "measure them again and save them as a session. The old file is not changed."
+        ),
+    )
+    importer.add_argument("labels", type=Path, help="label file written by the MATLAB GUI")
+    importer.add_argument("recording", nargs="?", type=Path, help="recording .mat file")
+    _add_settings_option(importer)
+    importer.set_defaults(run=_run_import)
+    return parser
+
+
+def _add_settings_option(command: argparse.ArgumentParser) -> None:
+    command.add_argument(
         "--settings",
         type=Path,
         help=f"settings file (default: {DEFAULT_SETTINGS_FILE} in the current folder, if present)",
     )
-    info.set_defaults(run=_run_info)
-    return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -84,6 +110,35 @@ def _run_info(args: argparse.Namespace) -> int:
     )
     print(f"filter        Savitzky-Golay, order {m.sgolay_order}, {m.sgolay_window} samples")
     return 0
+
+
+def _run_sessions(args: argparse.Namespace) -> int:
+    settings = load_settings(args.settings)
+    files = list_session_files(settings.session_dir)
+    if not files:
+        print(f"No saved sessions for {settings.subject_id} in {settings.session_dir}")
+        return 0
+    print(f"Saved sessions of {settings.subject_id} in {settings.session_dir}")
+    for path in files:
+        try:
+            saved = read_session(path)
+        except SessionError as exc:
+            print(f"  {exc}")
+            continue
+        print(
+            f"  {path.name}  saved {saved.saved_at.replace('T', ' ')}  "
+            f"{len(saved.events)} label(s)  {saved.review_status}  "
+            f"window {saved.current_window} of {saved.window_count}"
+        )
+    return 0
+
+
+def _run_import(args: argparse.Namespace) -> int:
+    settings = load_settings(args.settings, args.recording)
+    session = Session.from_settings(settings)
+    report = import_legacy_labels(args.labels, session, SessionStore.for_settings(settings))
+    print(report.summary())
+    return 0 if report.labels else 1
 
 
 if __name__ == "__main__":

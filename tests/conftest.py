@@ -8,6 +8,7 @@ Because the saccade is known exactly, the expected numbers are known too.
 
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -15,11 +16,15 @@ import pytest
 
 from eyelabel.kinematics import Kinematics, compute_kinematics
 from eyelabel.recording import Recording, build_recording
+from eyelabel.session import Session
 from eyelabel.settings import Settings
 
 DATA_DIR = Path(__file__).parent / "data"
-REFERENCE_FILE = DATA_DIR / "matlab_v12_reference.mat"
+REFERENCE_FILE = DATA_DIR / "matlab_v12_reference.mat"  # made-up recording, variable CM
+V11_LABELS_FILE = DATA_DIR / "v11_labels_example.mat"  # labels on its first 4 trials
+V12_SESSION_FILE = DATA_DIR / "v12_session_example.mat"  # labels on its first 5 trials
 PROJECT_DIR = Path(__file__).parent.parent
+FIXED_TIME = datetime(2026, 12, 2, 9, 30, 0)
 
 SAMPLING_RATE = 120.0
 SAMPLES_PER_TRIAL = 360
@@ -66,8 +71,9 @@ def expected_amplitudes(settings: Settings) -> tuple[float, float]:
 
 
 @pytest.fixture
-def settings() -> Settings:
-    return Settings(subject_id="SelfTest")
+def settings(tmp_path: Path) -> Settings:
+    # results go to a temporary folder, never into the project
+    return Settings(subject_id="SelfTest", results_root=tmp_path / "Results")
 
 
 @pytest.fixture
@@ -83,3 +89,25 @@ def recording(trials: list[np.ndarray], settings: Settings) -> Recording:
 @pytest.fixture
 def kinematics(recording: Recording, settings: Settings) -> Kinematics:
     return compute_kinematics(recording, settings)
+
+
+@pytest.fixture
+def session(recording: Recording, kinematics: Kinematics, settings: Settings) -> Session:
+    """An empty session on the made-up recording: 6 windows of 240 samples."""
+    return Session(recording, kinematics, settings, clock=lambda: FIXED_TIME)
+
+
+@pytest.fixture
+def reference_settings(tmp_path: Path) -> Settings:
+    """Settings for the recording the two old label files were made on."""
+    return Settings(
+        subject_id="Reference",
+        data_file=REFERENCE_FILE,
+        data_variable="CM",
+        results_root=tmp_path / "Results",
+    )
+
+
+@pytest.fixture
+def reference_session(reference_settings: Settings) -> Session:
+    return Session.from_settings(reference_settings)

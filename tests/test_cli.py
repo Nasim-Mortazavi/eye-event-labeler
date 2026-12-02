@@ -7,7 +7,7 @@ import pytest
 from eyelabel import __version__
 from eyelabel.cli import main
 
-from .conftest import REFERENCE_FILE
+from .conftest import REFERENCE_FILE, V11_LABELS_FILE
 
 
 def write_settings(folder: Path, data_file: Path) -> Path:
@@ -48,3 +48,45 @@ def test_a_command_is_required(capsys):
     with pytest.raises(SystemExit) as stop:
         main([])
     assert stop.value.code == 2
+
+
+# ------------------------------------------------------- sessions and importing
+def test_importing_old_labels_and_listing_the_sessions(tmp_path, capsys):
+    settings_file = write_settings(tmp_path, REFERENCE_FILE)
+    assert main(["sessions", "--settings", str(settings_file)]) == 0
+    assert "No saved sessions for Reference" in capsys.readouterr().out
+
+    command = ["import-matlab", str(V11_LABELS_FILE), "--settings", str(settings_file)]
+    assert main(command) == 0
+    out = capsys.readouterr().out
+    assert "8 of 11 label(s) imported from v11_labels_example.mat" in out
+    (session_file,) = (tmp_path / "Results" / "Reference" / "tmpResults").glob("Session_*.json")
+    assert str(session_file) in out
+
+    broken = session_file.with_name("Session_2000-01-01_00-00-00.json")
+    broken.write_text("{", encoding="utf-8")
+    assert main(["sessions", "--settings", str(settings_file)]) == 0
+    out = capsys.readouterr().out
+    assert "Saved sessions of Reference" in out
+    assert f"{session_file.name}  saved " in out
+    assert "8 label(s)  In progress  window 5 of 7" in out
+    assert f"{broken.name} cannot be read as a session file" in out
+
+
+def test_importing_with_the_recording_named_on_the_command_line(tmp_path, capsys):
+    settings_file = tmp_path / "eyelabel.toml"
+    lines = ["[subject]", 'id = "Reference"', 'data_variable = "CM"', ""]
+    settings_file.write_text("\n".join(lines), encoding="utf-8")
+    command = ["import-matlab", str(V11_LABELS_FILE), str(REFERENCE_FILE)]
+    assert main([*command, "--settings", str(settings_file)]) == 0
+    assert "8 of 11" in capsys.readouterr().out
+
+
+def test_importing_the_wrong_kind_of_file(tmp_path, capsys):
+    settings_file = write_settings(tmp_path, REFERENCE_FILE)
+    command = ["import-matlab", str(REFERENCE_FILE), "--settings", str(settings_file)]
+    assert main(command) == 2  # a recording is not a label file
+    err = capsys.readouterr().err
+    assert "is not a label file of the MATLAB GUI" in err
+    assert "Traceback" not in err
+    assert not (tmp_path / "Results").exists()

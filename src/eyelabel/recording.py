@@ -8,14 +8,13 @@ Python counterpart of ``eyeData_Input_v12.m``. A recording file is a MATLAB
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 import numpy as np
-from scipy.io import loadmat, whosmat
 
+from eyelabel import matfile
 from eyelabel.errors import DataError
 from eyelabel.settings import Settings
 
@@ -87,12 +86,8 @@ def read_gaze_trials(path: str | Path, variable: str | None = None) -> list[np.n
     path = Path(path)
     if not path.is_file():
         raise DataError(f"Recording file not found: {path}")
-    names = [name for name, _shape, _kind in _read_mat(path, whosmat, str(path))]
-    name = _choose_variable(names, variable, path)
-    contents = _read_mat(
-        path, loadmat, str(path), variable_names=[name], squeeze_me=False, struct_as_record=False
-    )
-    trials = np.atleast_1d(contents[name]).ravel()
+    name = _choose_variable(matfile.variable_names(path), variable, path)
+    trials = np.atleast_1d(matfile.load_variable(path, name)).ravel()
     return [_trial_gaze(trial) for trial in trials]
 
 
@@ -161,19 +156,6 @@ def build_recording(
 
 
 # --------------------------------------------------------------------- helpers
-def _read_mat(path: Path, reader: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
-    """Call a scipy reader and turn any failure into a message for the user."""
-    try:
-        return reader(*args, **kwargs)
-    except NotImplementedError as exc:
-        raise DataError(
-            f"{path.name} was saved in MATLAB's v7.3 format, which is not supported. "
-            "In MATLAB, save it again with: save(filename, variable, '-v7')"
-        ) from exc
-    except Exception as exc:  # scipy raises many different errors for a damaged file
-        raise DataError(f"{path.name} cannot be read as a MATLAB file: {exc}") from exc
-
-
 def _choose_variable(names: list[str], wanted: str | None, path: Path) -> str:
     if wanted is not None and wanted in names:
         return wanted
@@ -197,16 +179,9 @@ def _choose_variable(names: list[str], wanted: str | None, path: Path) -> str:
 
 def _trial_gaze(trial: object) -> np.ndarray | None:
     """``trial.UserVars.Tobii_Gaze`` of one element of the struct array."""
-    user_vars = _unwrap(getattr(trial, "UserVars", None))
+    user_vars = matfile.unwrap(getattr(trial, "UserVars", None))
     gaze = getattr(user_vars, "Tobii_Gaze", None)
     return _as_gaze_matrix(gaze)
-
-
-def _unwrap(value: object) -> object:
-    """A MATLAB scalar struct arrives as a 1x1 array: take the element."""
-    if isinstance(value, np.ndarray):
-        return value.flat[0] if value.size == 1 else None
-    return value
 
 
 def _as_gaze_matrix(value: object) -> np.ndarray | None:
