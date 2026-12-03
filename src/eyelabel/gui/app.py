@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import argparse
 import logging
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from types import TracebackType
 
@@ -17,13 +19,62 @@ from eyelabel.storage import SavedSession
 
 log = logging.getLogger(__name__)
 
+USAGE = "eyelabel-gui [recording.mat] [--settings eyelabel.toml]"
+_WINDOWS_APP_ID = "EyeEventLabeler"
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Open the labelling window in this process (``python -m eyelabel.gui``).
+
+    The ``eyelabel-gui`` command ends up here too (see ``eyelabel.gui.windowed``).
+    It has no console to print to, so whatever goes wrong before the window is
+    up is shown in a message box.
+    """
+    from eyelabel.cli import find_settings_file  # no Qt in there, and it imports this module
+
+    parser = argparse.ArgumentParser(prog="eyelabel-gui", add_help=False, exit_on_error=False)
+    parser.add_argument("recording", nargs="?", type=Path)
+    parser.add_argument("--settings", type=Path)
+    try:
+        args, unknown = parser.parse_known_args(argv)
+        problem = f"Not understood: {' '.join(unknown)}" if unknown else None
+    except (argparse.ArgumentError, SystemExit) as exc:
+        problem = str(exc) if isinstance(exc, argparse.ArgumentError) else "Not understood."
+    if problem is not None:
+        create_application()
+        QMessageBox.warning(None, APP_NAME, f"{problem}\n\nUsage: {USAGE}")
+        return 2
+    try:
+        return run(find_settings_file(args.settings), args.recording)
+    except Exception as exc:
+        log.exception("The window could not be started")
+        create_application()
+        QMessageBox.critical(
+            None, APP_NAME, f"The program could not start.\n\n{type(exc).__name__}: {exc}"
+        )
+        return 1
+
 
 def create_application() -> QApplication:
     """The one QApplication of the process, with the look of this program."""
+    if QApplication.instance() is None:
+        _name_the_process_on_windows()
     app = QApplication.instance() or QApplication(sys.argv[:1])
     app.setApplicationName(APP_NAME)
     theme.apply_theme(app)
     return app
+
+
+def _name_the_process_on_windows() -> None:
+    """Its own button and icon on the Windows taskbar, not the ones of Python."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(_WINDOWS_APP_ID)
+    except (AttributeError, OSError):  # an old Windows: the window still works
+        log.debug("The taskbar identity could not be set")
 
 
 def run(settings_file: Path | None = None, recording: Path | None = None) -> int:

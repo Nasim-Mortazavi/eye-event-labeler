@@ -649,3 +649,37 @@ def test_an_unexpected_error_is_shown_not_swallowed(monkeypatch, empty_window):
     assert title == "Unexpected error"
     assert message.startswith("ZeroDivisionError: a bug")
     assert "nothing labelled so far is lost" in message
+
+
+# --------------------------------------------- starting without a console window
+def test_the_windowed_command_opens_what_was_asked(monkeypatch, tmp_path):
+    calls = []
+    monkeypatch.setattr(gui_app, "run", lambda *args: calls.append(args) or 0)
+    monkeypatch.chdir(tmp_path)  # a folder without eyelabel.toml
+    assert gui_app.main([]) == 0
+    assert gui_app.main(["rec.mat", "--settings", "my.toml"]) == 0
+    (tmp_path / "eyelabel.toml").write_text("[subject]", encoding="utf-8")
+    assert gui_app.main(["rec.mat"]) == 0  # as when a recording is dropped on the program
+    assert calls == [
+        (None, None),
+        (Path("my.toml"), Path("rec.mat")),
+        (Path("eyelabel.toml"), Path("rec.mat")),
+    ]
+
+
+def test_the_windowed_command_shows_problems_in_a_box(monkeypatch, tmp_path, qapp):
+    boxes = []
+    monkeypatch.setattr(gui_app.QMessageBox, "warning", lambda *args: boxes.append(args))
+    monkeypatch.setattr(gui_app.QMessageBox, "critical", lambda *args: boxes.append(args))
+    monkeypatch.setattr(gui_app, "run", lambda *args: 1 / 0)
+    monkeypatch.chdir(tmp_path)
+
+    assert gui_app.main(["--fast"]) == 2  # there is no console to print "unknown option" to
+    assert gui_app.main(["--settings"]) == 2
+    assert gui_app.main([]) == 1  # the window itself fails to start
+    assert [box[1] for box in boxes] == [APP_NAME] * 3
+    assert boxes[0][2].startswith("Not understood: --fast")
+    assert "Usage: eyelabel-gui [recording.mat] [--settings eyelabel.toml]" in boxes[0][2]
+    assert "Usage: eyelabel-gui" in boxes[1][2]
+    assert boxes[2][2].startswith("The program could not start.")
+    assert "ZeroDivisionError: division by zero" in boxes[2][2]

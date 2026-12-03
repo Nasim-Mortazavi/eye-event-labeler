@@ -14,7 +14,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.signal import savgol_filter
 
 from eyelabel.recording import Recording
 from eyelabel.settings import Settings
@@ -147,6 +146,10 @@ def _find_runs(values: np.ndarray, gap_after: np.ndarray) -> tuple[np.ndarray, n
 
 def _filter_runs(values: np.ndarray, gap_after: np.ndarray, order: int, window: int) -> np.ndarray:
     """Savitzky-Golay filter inside each run; shorter runs keep their raw samples."""
+    # Loaded here, not at the top: scipy.signal takes seconds to load, and the
+    # window should not open that much later for it.
+    from scipy.signal import savgol_filter
+
     out = np.full(values.shape, np.nan)
     for start, stop in zip(*_find_runs(values, gap_after), strict=True):
         segment = values[start:stop]

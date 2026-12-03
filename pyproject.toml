@@ -23,10 +23,17 @@ dependencies = [
 [project.scripts]
 eyelabel = "eyelabel.cli:main"
 
+[project.gui-scripts]
+eyelabel-gui = "eyelabel.gui.windowed:main"
+
 [dependency-groups]
 dev = [
     "pytest>=8",
     "ruff>=0.6",
+]
+# Only for building the standalone Windows program (tools/build_windows_app.ps1).
+package = [
+    "pyinstaller>=6.6",
 ]
 
 [build-system]

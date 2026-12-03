@@ -108,10 +108,16 @@ def apply_theme(app: QApplication) -> None:
 
 def app_icon() -> QIcon:
     """A small drawn icon: an eye with a gaze trace colour."""
-    pixmap = QPixmap(64, 64)
+    return QIcon(app_icon_pixmap())
+
+
+def app_icon_pixmap(size: int = 64) -> QPixmap:
+    """The icon as a square picture of the given size in pixels."""
+    pixmap = QPixmap(size, size)
     pixmap.fill(QColor(0, 0, 0, 0))
     painter = QPainter(pixmap)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.scale(size / 64, size / 64)  # the drawing below is on a 64 x 64 grid
     painter.setPen(QPen(QColor(*POSITION_COLOR), 5))
     painter.setBrush(QColor("#ffffff"))
     painter.drawEllipse(4, 16, 56, 32)
@@ -121,4 +127,4 @@ def app_icon() -> QIcon:
     painter.setBrush(QColor("#ffffff"))
     painter.drawEllipse(33, 25, 6, 6)
     painter.end()
-    return QIcon(pixmap)
+    return pixmap
