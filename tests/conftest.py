@@ -8,8 +8,12 @@ Because the saccade is known exactly, the expected numbers are known too.
 
 from __future__ import annotations
 
+import os
 from datetime import datetime
 from pathlib import Path
+
+# The window tests draw without a screen. Must be set before Qt is first loaded.
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import numpy as np
 import pytest
@@ -111,3 +115,11 @@ def reference_settings(tmp_path: Path) -> Settings:
 @pytest.fixture
 def reference_session(reference_settings: Settings) -> Session:
     return Session.from_settings(reference_settings)
+
+
+@pytest.fixture(scope="session")
+def qapp():
+    """The one QApplication of the test run (Qt allows only one per process)."""
+    from eyelabel.gui.app import create_application
+
+    return create_application()

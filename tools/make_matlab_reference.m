@@ -4,7 +4,7 @@ function make_matlab_reference(v12Folder)
 % The Python tests compare their results with this file, so that the Python
 % engine is proven to give the same numbers as the MATLAB V12 code.
 %
-%   make_matlab_reference('H:\My Drive\__eye_gui\Main_gui\V12')
+%   make_matlab_reference('C:\path\to\V12')
 %
 % Needs MATLAB with the Signal Processing Toolbox and the V12 folder.
 % The recording is made up (no participant data) and is built to be awkward:

@@ -1,11 +1,14 @@
 """Command line: ``eyelabel``.
 
-    eyelabel --version
+    eyelabel                                  open the labelling window
+    eyelabel label [--settings eyelabel.toml] [recording.mat]
     eyelabel info [--settings eyelabel.toml] [recording.mat]
     eyelabel sessions [--settings eyelabel.toml]
     eyelabel import-matlab old_labels.mat [recording.mat] [--settings eyelabel.toml]
+    eyelabel --version
 
-The labelling window is added in a later step and will be the default action.
+Without ``--settings``, the file ``eyelabel.toml`` of the current folder is used
+if there is one.
 """
 
 from __future__ import annotations
@@ -36,7 +39,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("-v", "--verbose", action="store_true", help="show progress messages")
-    commands = parser.add_subparsers(dest="command", required=True)
+    parser.set_defaults(run=_run_label, settings=None, recording=None)
+    commands = parser.add_subparsers(dest="command", metavar="command")
+
+    label = commands.add_parser("label", help="open the labelling window (the default)")
+    label.add_argument("recording", nargs="?", type=Path, help="recording .mat file")
+    _add_settings_option(label)
+    label.set_defaults(run=_run_label)
 
     info = commands.add_parser("info", help="summarise a recording without opening a window")
     info.add_argument("recording", nargs="?", type=Path, help="recording .mat file")
@@ -83,14 +92,27 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
 
 
+def find_settings_file(settings_file: Path | None) -> Path | None:
+    """The settings file given, else eyelabel.toml of the current folder, else None."""
+    if settings_file is None and Path(DEFAULT_SETTINGS_FILE).is_file():
+        return Path(DEFAULT_SETTINGS_FILE)
+    return settings_file
+
+
 def load_settings(settings_file: Path | None, recording: Path | None = None) -> Settings:
     """Settings from the given file, else from eyelabel.toml here, else the defaults."""
-    if settings_file is None and Path(DEFAULT_SETTINGS_FILE).is_file():
-        settings_file = Path(DEFAULT_SETTINGS_FILE)
+    settings_file = find_settings_file(settings_file)
     settings = Settings() if settings_file is None else Settings.from_toml(settings_file)
     if recording is not None:
         settings = replace(settings, data_file=recording)
     return settings
+
+
+def _run_label(args: argparse.Namespace) -> int:
+    # Qt is only loaded here, so the other commands work without a display
+    from eyelabel.gui.app import run
+
+    return run(find_settings_file(args.settings), args.recording)
 
 
 def _run_info(args: argparse.Namespace) -> int:

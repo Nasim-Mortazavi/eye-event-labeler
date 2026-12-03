@@ -44,10 +44,12 @@ def test_problems_are_reported_in_plain_words(tmp_path, capsys):
     assert "Traceback" not in err
 
 
-def test_a_command_is_required(capsys):
+def test_an_unknown_command_is_refused(capsys):
+    # (no command at all opens the window: see test_gui_window.py)
     with pytest.raises(SystemExit) as stop:
-        main([])
+        main(["no-such-command"])
     assert stop.value.code == 2
+    assert "invalid choice" in capsys.readouterr().err
 
 
 # ------------------------------------------------------- sessions and importing

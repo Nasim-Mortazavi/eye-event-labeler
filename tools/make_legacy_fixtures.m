@@ -4,7 +4,7 @@ function make_legacy_fixtures(v12Folder)
 %   tests/data/v11_labels_example.mat   as the V11 GUI saved its labels
 %   tests/data/v12_session_example.mat  as the V12 GUI autosaves a session
 %
-%   make_legacy_fixtures('H:\My Drive\__eye_gui\Main_gui\V12')
+%   make_legacy_fixtures('C:\path\to\V12')
 %
 % Run make_matlab_reference first: the labels are placed on its made-up
 % recording (variable CM of tests/data/matlab_v12_reference.mat). No

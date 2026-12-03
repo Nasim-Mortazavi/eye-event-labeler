@@ -7,6 +7,10 @@ It is the Python version of the MATLAB "eye event selection" GUI (V12). Same
 workflow, same settings, same numbers: the engine is tested against MATLAB V12
 output and agrees to rounding error.
 
+![The labelling window: three plots with labelled events, and the panel with the event buttons](docs/labelling-window.png)
+
+(The picture shows a made-up recording.)
+
 ## Status
 
 | Part | State |
@@ -15,8 +19,8 @@ output and agrees to rounding error.
 | Reading recordings, filtering, velocity, event measurements | done, matches MATLAB V12 |
 | Sessions: autosave, continue, undo, review status | done |
 | Import of label files made with the MATLAB GUI (V10, V11, V12) | done |
-| Labelling window | next |
-| Event and recording tables for reporting | planned |
+| Labelling window | done |
+| Event and recording tables for reporting | next |
 
 ## Requirements
 
@@ -40,6 +44,46 @@ uv sync
 
 Copy `eyelabel.example.toml` to `eyelabel.toml` and set the subject and the
 recording file. Then:
+
+```powershell
+uv run eyelabel
+```
+
+opens the labelling window on that recording. Without a settings file the
+window opens empty; choose a recording with File > Open recording.
+
+### Labelling
+
+The window shows the recording one window at a time (2 s unless the settings
+say otherwise): horizontal position, vertical position and pupil size, with the
+gaze speed in red on the right axis of the two position plots.
+
+1. Click the start of an event in any of the three plots, then its end (either
+   order). Only the time of a click is used, snapped to the nearest sample. The
+   panel on the right shows the numbers of the selection at once.
+2. Press an event button, or its number key.
+
+A start point survives going to another window, so an event can cross a window
+edge. Labelling the same two samples again changes the type. Labels are saved
+after every change; the status bar shows the time of the last save.
+
+| Key | Action |
+| --- | --- |
+| 1 to 9 | label the selection |
+| Right / Left | next / previous window |
+| Home / End | first / last window |
+| Ctrl+G | go to a window |
+| Esc or right-click | cancel the selection |
+| Ctrl+Z | clear the selection, or else remove the last label |
+| Ctrl+L | continue from the last saved session |
+| Ctrl+R | mark the recording as reviewed |
+| Ctrl+O | open another recording |
+| F1 | help |
+
+File > Import MATLAB labels reads a label file made with the MATLAB GUI (see
+below). File > Show results folder opens the folder with the session files.
+
+### Other commands
 
 ```powershell
 uv run eyelabel info
@@ -121,6 +165,9 @@ recording: one as V11 saved them (with GUI handles, and the mistakes V11
 allowed), one autosaved by V12. To rebuild them, run
 `tools/make_legacy_fixtures.m` in MATLAB.
 
+`tests/test_gui_window.py` drives the real window (mouse clicks, keys, menus)
+without a screen, so the tests also run on a machine with no display.
+
 ## Layout
 
 ```
@@ -135,7 +182,15 @@ src/eyelabel/
     legacy.py       import of label files made with the MATLAB GUI
     matfile.py      reading .mat files
     cli.py          the eyelabel command
-tests/              unit tests and the MATLAB parity tests
+    gui/            the labelling window (the only part that needs Qt)
+        app.py          start the window
+        main_window.py  menus, keys, status bar, opening and saving
+        plots.py        the three plots, labels and selection
+        side_panel.py   event buttons, measurements, navigation, counts
+        dialogs.py      the Open recording dialog
+        text.py         the words and numbers shown
+        theme.py        colours and look
+tests/              unit tests, window tests and the MATLAB parity tests
 tools/              MATLAB scripts that write the test reference files
 ```
 
