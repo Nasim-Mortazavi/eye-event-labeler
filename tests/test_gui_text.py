@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import numpy as np
+
+from eyelabel.analysis import MainSequence
 from eyelabel.gui import text
 from eyelabel.session import Session
 
@@ -90,3 +93,46 @@ def test_number_formatting():
     assert text.number(1.234, "{:.1f}", " ms") == "1.2 ms"
     assert text.number(float("nan"), "{:.1f}", " ms") == text.MISSING
     assert "Ctrl+Z" in text.HOW_TO_LABEL
+
+
+# ------------------------------------------------------------ analysis plots
+def test_close_up_title_names_type_duration_amplitude_and_peak(session: Session):
+    session.select(118, 0)
+    session.select(128, 0)
+    preview = session.preview()
+    title = text.close_up_title(preview)
+    assert title.startswith("Selection: 83 ms, ")
+    assert title.endswith(f"peak {preview.max_speed:.0f} deg/s")
+    assert f"{preview.amp_2d:.2f} deg" in title
+
+    session.go_to(2)
+    session.select(502, 0)  # over invalid samples: nothing to measure
+    session.select(512, 0)
+    session.label("Noise")
+    assert (
+        text.close_up_title(session.events[0])
+        == f"Noise: 83 ms, {text.MISSING}, peak {text.MISSING}"
+    )
+
+
+def test_fit_caption_and_note_of_the_speed_amplitude_plot():
+    def sequence(amplitudes, speeds, outliers=(), fit=None, unmeasured=0):
+        is_outlier = np.zeros(len(amplitudes), dtype=bool)
+        is_outlier[list(outliers)] = True
+        return MainSequence(
+            "Saccade", np.array(amplitudes), np.array(speeds), is_outlier, fit, unmeasured
+        )
+
+    fitted = sequence([1, 2, 3, 4], [50, 80, 300, 140], outliers=[2], fit=(30.016, 19.5))
+    assert text.fit_caption(fitted) == "Linear fit: y = 30.02x + 19.50"
+    dot = "  \N{MIDDLE DOT}  "
+    assert text.main_sequence_note(fitted) == f"4 Saccade events{dot}1 left out of the fit"
+    below_zero = sequence([1, 2, 3], [20, 50, 80], fit=(30.0, -10.0))
+    assert text.fit_caption(below_zero) == "Linear fit: y = 30.00x \N{MINUS SIGN} 10.00"
+
+    one = sequence([2], [90], unmeasured=2)
+    assert text.main_sequence_note(one) == (
+        f"1 Saccade event{dot}no line: it needs 3 events and 2 different amplitudes"
+        f"{dot}2 without amplitude or peak speed not shown"
+    )
+    assert text.main_sequence_note(sequence([], [])) == "No Saccade events to plot"

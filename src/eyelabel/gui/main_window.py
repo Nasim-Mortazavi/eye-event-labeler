@@ -8,6 +8,7 @@ and shows the result.
 
 from __future__ import annotations
 
+import html
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -32,9 +33,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from eyelabel import __version__
+from eyelabel import __version__, export
+from eyelabel.analysis import close_up
 from eyelabel.errors import EyeLabelError, SessionError
 from eyelabel.gui import text
+from eyelabel.gui.charts import EventPlotWindow, MainSequenceWindow
 from eyelabel.gui.dialogs import OpenRecordingDialog
 from eyelabel.gui.plots import TraceView
 from eyelabel.gui.side_panel import PANEL_WIDTH, SidePanel
@@ -60,6 +63,8 @@ class MainWindow(QMainWindow):
         self._save_failed = False
         self._last_saved: datetime | None = None
         self._label_actions: list[QAction] = []
+        self.event_plot: EventPlotWindow | None = None  # made when first asked for
+        self.main_sequence: MainSequenceWindow | None = None
 
         self.resize(1440, 880)
         self._build_central()
@@ -155,6 +160,7 @@ class MainWindow(QMainWindow):
         )
         self.save_action = self._action("&Save now", self.save_now, "Ctrl+S")
         self.results_action = self._action("Show &results folder", self.show_results_folder)
+        self.export_action = self._action("&Export tables", self.export_tables, "Ctrl+E")
         self.exit_action = self._action("E&xit", self.close, "Ctrl+Q", **no)
 
         self.undo_action = self._action("&Undo", self.undo, "Ctrl+Z")
@@ -176,6 +182,11 @@ class MainWindow(QMainWindow):
             "&Go to window\N{HORIZONTAL ELLIPSIS}", self.focus_window_box, "Ctrl+G"
         )
 
+        self.plot_event_action = self._action("&Plot selected event", self.plot_event, "Ctrl+P")
+        self.main_sequence_action = self._action(
+            "Peak &speed vs amplitude", self.show_main_sequence, "Ctrl+M"
+        )
+
         self.help_action = self._action("&How to label", self.show_help, key.Key_F1, **no)
         self.about_action = self._action(f"&About {APP_NAME}", self.show_about, **no)
 
@@ -186,7 +197,7 @@ class MainWindow(QMainWindow):
         file_menu.addSeparator()
         file_menu.addActions([self.continue_action, self.import_action])
         file_menu.addSeparator()
-        file_menu.addActions([self.save_action, self.results_action])
+        file_menu.addActions([self.save_action, self.export_action, self.results_action])
         file_menu.addSeparator()
         file_menu.addAction(self.exit_action)
 
@@ -201,6 +212,9 @@ class MainWindow(QMainWindow):
         go_menu.addActions([self.next_action, self.back_action])
         go_menu.addSeparator()
         go_menu.addActions([self.first_action, self.last_action, self.go_to_action])
+
+        analysis_menu = bar.addMenu("&Analysis")
+        analysis_menu.addActions([self.plot_event_action, self.main_sequence_action])
 
         help_menu = bar.addMenu("&Help")
         help_menu.addActions([self.help_action, self.about_action])
@@ -228,6 +242,8 @@ class MainWindow(QMainWindow):
         self.side.go_to_requested.connect(self.go_to)
         self.side.undo_requested.connect(self.undo)
         self.side.continue_requested.connect(self.continue_last_session)
+        self.side.plot_requested.connect(self.plot_event)
+        self.side.export_requested.connect(self.export_tables)
         self.side.reviewed_toggled.connect(self.set_reviewed)
         self.welcome_settings_button.clicked.connect(lambda: self.open_settings_file())
         self.welcome_recording_button.clicked.connect(lambda: self.open_recording())
@@ -298,6 +314,7 @@ class MainWindow(QMainWindow):
             return False
         QApplication.restoreOverrideCursor()
 
+        self._close_charts()  # they showed the recording that is being left
         self.session = session
         self.settings = settings
         self.settings_file = settings_file
@@ -336,6 +353,7 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event: QCloseEvent) -> None:
         if self._leave_session():
+            self._close_charts()
             event.accept()
         else:
             event.ignore()
@@ -460,6 +478,28 @@ class MainWindow(QMainWindow):
         self._refresh(f"{len(report.labels)} of {report.found} label(s) imported.")
         self._inform("Import MATLAB labels", report.summary())
 
+    def export_tables(self) -> None:
+        """Write recordings.csv and events.csv for every recording of the results folder."""
+        if self.session is None or self.store is None:
+            return
+        if self.session.revision > 0 or self.store.path.exists():
+            failure = self._save()  # the tables are made from the saved sessions
+            if failure is not None:
+                self._refresh(failure)
+                self._warn("Tables not exported", failure)
+                return
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            report = export.export_tables(self.settings.results_root)
+        except EyeLabelError as exc:
+            self._refresh("Nothing exported.")
+            self._warn("Tables not exported", str(exc))
+            return
+        finally:
+            QApplication.restoreOverrideCursor()
+        self._refresh(report.headline)
+        self._inform("Export tables", f"<pre>{html.escape(report.summary(limit=15))}</pre>")
+
     def show_results_folder(self) -> None:
         if self.store is not None:
             folder = self.store.directory if self.store.directory.is_dir() else None
@@ -467,6 +507,52 @@ class MainWindow(QMainWindow):
                 self._refresh("Nothing has been saved for this subject yet.")
                 return
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
+
+    # =============================================================== analysis
+    def plot_event(self) -> None:
+        """Plot of V12: the selection, or else the last label, close up."""
+        if self.session is None:
+            return
+        event = text.shown_event(self.session)
+        if event is None:
+            self._refresh(text.NOTHING_TO_PLOT)
+            return
+        if self.event_plot is None:
+            self.event_plot = EventPlotWindow(self)
+        self.event_plot.show_close_up(
+            close_up(self.session.recording, self.session.kinematics, event)
+        )
+        _bring_up(self.event_plot)
+
+    def show_main_sequence(self) -> None:
+        """Peak speed against amplitude for one event type, with a fitted line."""
+        if self.session is None:
+            return
+        if self.main_sequence is None:
+            self.main_sequence = MainSequenceWindow(self)
+        self.main_sequence.set_events(self.session.events, self.session.settings.event_types)
+        _bring_up(self.main_sequence)
+
+    def _update_charts(self) -> None:
+        """Analysis windows that are open follow the selection and the labels."""
+        session = self.session
+        if session is None:
+            return
+        if self.event_plot is not None and self.event_plot.isVisible():
+            event = text.shown_event(session)
+            if event is not None and event != self.event_plot.close_up.event:
+                self.event_plot.show_close_up(
+                    close_up(session.recording, session.kinematics, event)
+                )
+        if self.main_sequence is not None and self.main_sequence.isVisible():
+            self.main_sequence.set_events(session.events, session.settings.event_types)
+
+    def _close_charts(self) -> None:
+        for chart in (self.event_plot, self.main_sequence):
+            if chart is not None:
+                chart.close()
+                chart.deleteLater()
+        self.event_plot = self.main_sequence = None
 
     # =================================================================== help
     def show_help(self) -> None:
@@ -538,6 +624,7 @@ class MainWindow(QMainWindow):
             self.saved_label.setText("No changes yet")
         self.saved_label.style().unpolish(self.saved_label)
         self.saved_label.style().polish(self.saved_label)
+        self._update_charts()
 
     def _show_readout(self, sample: int) -> None:
         if self.session is None or sample < 0:
@@ -570,6 +657,13 @@ class MainWindow(QMainWindow):
             folder = str(self.settings.data_file.parent)
         name, _ = QFileDialog.getOpenFileName(self, title, folder, name_filter)
         return Path(name) if name else None
+
+
+def _bring_up(window: QWidget) -> None:
+    """Show a window that may be hidden, minimised or behind another one."""
+    window.show()
+    window.raise_()
+    window.activateWindow()
 
 
 class _WarningCollector(logging.Handler):

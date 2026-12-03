@@ -34,6 +34,8 @@ class SidePanel(QWidget):
     go_to_requested = Signal(int)  #: window number, counted from 1
     undo_requested = Signal()
     continue_requested = Signal()
+    plot_requested = Signal()
+    export_requested = Signal()
     reviewed_toggled = Signal(bool)
 
     def __init__(self, parent: QWidget | None = None) -> None:
@@ -136,17 +138,30 @@ class SidePanel(QWidget):
     def _build_session(self) -> QGroupBox:
         box = QGroupBox("Session")
         layout = QVBoxLayout(box)
-        buttons = QHBoxLayout()
         self.undo_button = _button(
             "Undo", "Clear the selection, or else remove the last label (Ctrl+Z)"
         )
         self.continue_button = _button(
             "Continue last session", "Load the labels of the latest saved session (Ctrl+L)"
         )
+        self.plot_button = _button(
+            "Plot event", "Show the selection, or else the last label, close up (Ctrl+P)"
+        )
+        self.export_button = _button(
+            "Export tables",
+            "Write recordings.csv and events.csv for all recordings of the results folder (Ctrl+E)",
+        )
         self.undo_button.clicked.connect(self.undo_requested)
         self.continue_button.clicked.connect(self.continue_requested)
-        buttons.addWidget(self.undo_button)
-        buttons.addWidget(self.continue_button, 1)
+        self.plot_button.clicked.connect(self.plot_requested)
+        self.export_button.clicked.connect(self.export_requested)
+        buttons = QGridLayout()
+        buttons.setSpacing(6)
+        buttons.addWidget(self.undo_button, 0, 0)
+        buttons.addWidget(self.continue_button, 0, 1)
+        buttons.addWidget(self.plot_button, 1, 0)
+        buttons.addWidget(self.export_button, 1, 1)
+        buttons.setColumnStretch(1, 1)
         layout.addLayout(buttons)
 
         self.reviewed_box = QCheckBox("Recording reviewed")

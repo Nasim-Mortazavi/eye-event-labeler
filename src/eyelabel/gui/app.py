@@ -11,7 +11,9 @@ from PySide6.QtCore import QEvent, QTimer
 from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
 
 from eyelabel.gui import theme
+from eyelabel.gui.charts import MainSequenceWindow
 from eyelabel.gui.main_window import APP_NAME, MainWindow
+from eyelabel.storage import SavedSession
 
 log = logging.getLogger(__name__)
 
@@ -37,6 +39,20 @@ def run(settings_file: Path | None = None, recording: Path | None = None) -> int
         return app.exec()
     finally:
         sys.excepthook = earlier_hook
+        discard(window)
+
+
+def run_main_sequence(saved: SavedSession, event_types: tuple[str, ...], event_type: str) -> int:
+    """Peak speed against amplitude for a saved session, without the labelling window."""
+    app = create_application()
+    window = MainSequenceWindow()
+    info = saved.recording
+    window.setWindowTitle(f"{info.subject_id}, {info.eye} eye: peak speed vs amplitude")
+    window.set_events(saved.events, event_types, event_type)
+    window.show()
+    try:
+        return app.exec()
+    finally:
         discard(window)
 
 

@@ -1,8 +1,4 @@
-"""The labelling window, driven without a screen.
-
-Mouse clicks and key presses are sent to the real widgets. Dialogs are
-replaced by lists, so a test can see what was asked and choose the answer.
-"""
+"""The labelling window, driven without a screen."""
 
 from __future__ import annotations
 
@@ -12,102 +8,24 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from PySide6.QtCore import QPoint, Qt, QTimer
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QDialog
+from PySide6.QtWidgets import QApplication
 
 from eyelabel import cli
 from eyelabel.gui import app as gui_app
 from eyelabel.gui import theme
 from eyelabel.gui.dialogs import OpenRecordingDialog, suggest_subject_id
 from eyelabel.gui.main_window import APP_NAME, MainWindow
-from eyelabel.gui.plots import _set_curve
+from eyelabel.gui.plots import set_curve
 from eyelabel.session import ReviewStatus, Selection
 from eyelabel.settings import Settings
 from eyelabel.storage import list_session_files, read_session
 
 from .conftest import REFERENCE_FILE, V11_LABELS_FILE
+from .gui_support import LEFT, RIGHT, Window, mouse_click, nearest, own_windows, plot_point, select
 
-LEFT = Qt.MouseButton.LeftButton
-RIGHT = Qt.MouseButton.RightButton
-
-
-class Window(MainWindow):
-    """The window with its dialogs replaced: they are recorded, not shown."""
-
-    def __init__(self) -> None:
-        self.shown: list[tuple[str, str, str]] = []
-        self.answers: list[bool] = []  # what the next question(s) will be answered
-        self.files: list[Path] = []  # what the next file dialog(s) will return
-        super().__init__()
-
-    def _confirm(self, title: str, question: str, yes_caption: str) -> bool:
-        self.shown.append(("question", title, question))
-        return self.answers.pop(0)
-
-    def _inform(self, title: str, message: str) -> None:
-        self.shown.append(("information", title, message))
-
-    def _warn(self, title: str, message: str) -> None:
-        self.shown.append(("warning", title, message))
-
-    def _pick_file(self, title: str, name_filter: str) -> Path | None:
-        return self.files.pop(0) if self.files else None
-
-
-def own_windows(qapp) -> list:
-    """The windows and dialogs of this program that exist (not those inside the plots)."""
-    windows = [w for w in qapp.topLevelWidgets() if isinstance(w, (MainWindow, QDialog))]
-    return [w for w in windows if w.parent() is None]  # the others go with their parent
-
-
-@pytest.fixture(autouse=True)
-def no_window_outlives_its_test(qapp):
-    """Close and remove every window a test opened, whatever the test did with it."""
-    yield
-    for window in own_windows(qapp):
-        if isinstance(window, Window):
-            window.answers = [True, True]  # never hang on a question while closing
-        window.close()
-        gui_app.discard(window)
-    qapp.processEvents()
-    assert own_windows(qapp) == []
-
-
-@pytest.fixture
-def empty_window(qapp):
-    window = Window()
-    window.resize(1300, 820)
-    window.show()
-    qapp.processEvents()
-    return window
-
-
-@pytest.fixture
-def window(empty_window, reference_settings, qapp):
-    """The window with the made-up reference recording open (7 windows of 2 s)."""
-    assert empty_window.open_session(reference_settings)
-    qapp.processEvents()
-    return empty_window
-
-
-def plot_point(window: Window, axis: int, time: float) -> QPoint:
-    """Where a time lies in one of the plots, in the coordinates of the plot widget."""
-    return window.plots.mapFromScene(window.plots.scene_point(axis, time))
-
-
-def mouse_click(window: Window, axis: int, time: float, button=LEFT) -> None:
-    QTest.mouseClick(window.plots.viewport(), button, pos=plot_point(window, axis, time))
-    QApplication.processEvents()
-
-
-def nearest(window: Window, time: float) -> int:
-    return int(np.argmin(np.abs(window.session.recording.t - time)))
-
-
-def select(window: Window, start: float, end: float, axis: int = 0) -> None:
-    window.click(start, axis)
-    window.click(end, axis)
+pytestmark = pytest.mark.usefixtures("tidy_windows")
 
 
 # -------------------------------------------------------------------- opening
@@ -591,13 +509,13 @@ def test_curves_join_neighbours_only_and_never_across_a_gap(qapp):
     t = np.arange(8.0)
     values = np.array([1.0, 2.0, np.nan, 4.0, 5.0, 6.0, np.nan, np.nan])
     gap_after = np.array([False, False, False, False, True, False, False, False])
-    _set_curve(curve, t, values, gap_after)
+    set_curve(curve, t, values, gap_after)
     x, y = curve.getData()
     assert list(x) == [0, 1, 3, 4, 5]  # invalid samples are not drawn
     assert list(y) == [1, 2, 4, 5, 6]
     # 0-1 joined, 1|3 apart (a sample is missing), 3-4 joined, 4|5 apart (time gap)
     assert list(curve.opts["connect"]) == [1, 0, 1, 0, 0]
-    _set_curve(curve, t, np.full(8, np.nan), gap_after)
+    set_curve(curve, t, np.full(8, np.nan), gap_after)
     assert curve.getData()[0] is None or len(curve.getData()[0]) == 0
 
 

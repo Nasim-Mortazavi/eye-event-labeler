@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 
+from eyelabel.analysis import MainSequence
 from eyelabel.events import Event
 from eyelabel.kinematics import AXIS_PUPIL
 from eyelabel.session import Session
@@ -34,8 +35,12 @@ loses nothing.</p>
 <tr><td><b>Ctrl+Z</b></td><td>clear the selection, or else remove the last label</td></tr>
 <tr><td><b>Ctrl+L</b></td><td>continue from the last saved session</td></tr>
 <tr><td><b>Ctrl+R</b></td><td>mark the recording as reviewed</td></tr>
+<tr><td><b>Ctrl+P</b></td><td>plot the selection, or else the last label, close up</td></tr>
+<tr><td><b>Ctrl+M</b></td><td>plot peak speed against amplitude for one event type</td></tr>
+<tr><td><b>Ctrl+E</b></td><td>export the recording and event tables</td></tr>
 </table>
 """
+NOTHING_TO_PLOT = "Nothing to plot: select or label an event first."
 
 
 def number(value: float, pattern: str, unit: str = "") -> str:
@@ -130,3 +135,35 @@ def recording_summary(session: Session) -> str:
         f"{rec.subject_id}  \N{MIDDLE DOT}  {rec.eye} eye  \N{MIDDLE DOT}  "
         f"{rec.sampling_rate:.0f} Hz  \N{MIDDLE DOT}  {rec.duration / 60:.1f} min"
     )
+
+
+# ------------------------------------------------------------ analysis plots
+def close_up_title(event: Event) -> str:
+    """Heading of the close-up of one event: type, duration, amplitude, peak speed."""
+    duration = number(event.duration * 1000, "{:.0f}", " ms")
+    amplitude = number(event.amp_2d, "{:.2f}", " deg")
+    peak = number(event.max_speed, "{:.0f}", " deg/s")
+    return f"{event.type}: {duration}, {amplitude}, peak {peak}"
+
+
+def fit_caption(sequence: MainSequence) -> str:
+    """The fitted line in words, for the legend."""
+    slope, intercept = sequence.fit
+    sign = "+" if intercept >= 0 else "\N{MINUS SIGN}"
+    return f"Linear fit: y = {slope:.2f}x {sign} {abs(intercept):.2f}"
+
+
+def main_sequence_note(sequence: MainSequence) -> str:
+    """One line under the plot of peak speed against amplitude: what is shown, what is not."""
+    kind = sequence.event_type
+    if sequence.count == 0:
+        parts = [f"No {kind} events to plot"]
+    else:
+        parts = [f"{sequence.count} {kind} event{'' if sequence.count == 1 else 's'}"]
+        if sequence.outlier_count:
+            parts.append(f"{sequence.outlier_count} left out of the fit")
+        if sequence.fit is None:
+            parts.append("no line: it needs 3 events and 2 different amplitudes")
+    if sequence.unmeasured:
+        parts.append(f"{sequence.unmeasured} without amplitude or peak speed not shown")
+    return "  \N{MIDDLE DOT}  ".join(parts)

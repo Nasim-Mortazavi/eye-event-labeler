@@ -17,9 +17,9 @@ from eyelabel.session import Session
 
 _LEFT_AXIS_WIDTH = 62
 _RIGHT_AXIS_WIDTH = 58
-_AXIS_LABELS = ("Horizontal position (deg)", "Vertical position (deg)", "Pupil size")
+AXIS_LABELS = ("Horizontal position (deg)", "Vertical position (deg)", "Pupil size")
 _BAND_ALPHA = 38  # of 255: saved labels as a light band behind the traces
-_TEXT_COLOR = "#1b1b1b"
+TEXT_COLOR = "#1b1b1b"
 
 
 class TraceView(pg.GraphicsLayoutWidget):
@@ -64,14 +64,15 @@ class TraceView(pg.GraphicsLayoutWidget):
         for side in ("left", "right", "bottom"):
             axis_item = plot.getAxis(side)
             axis_item.setPen(pg.mkPen("#5f6368"))
-            axis_item.setTextPen(pg.mkPen(_TEXT_COLOR))
+            axis_item.setTextPen(pg.mkPen(TEXT_COLOR))
+            axis_item.enableAutoSIPrefix(False)  # plain numbers, never "(x1e+03)"
         plot.getAxis("left").setWidth(_LEFT_AXIS_WIDTH)
         plot.getAxis("right").setWidth(_RIGHT_AXIS_WIDTH)
         is_pupil = axis == AXIS_PUPIL
         trace_color = theme.PUPIL_COLOR if is_pupil else theme.POSITION_COLOR
-        plot.setLabel("left", _AXIS_LABELS[axis], color=theme.css(trace_color))
+        plot.setLabel("left", AXIS_LABELS[axis], color=theme.css(trace_color))
         if is_pupil:
-            plot.setLabel("bottom", "Time (s)", color=_TEXT_COLOR)
+            plot.setLabel("bottom", "Time (s)", color=TEXT_COLOR)
             plot.getAxis("right").setStyle(showValues=False)
         else:
             plot.getAxis("bottom").setStyle(showValues=False)
@@ -106,7 +107,7 @@ class TraceView(pg.GraphicsLayoutWidget):
                 symbolBrush=None,
             )
             speed_view.addItem(speed)
-            plot.vb.sigResized.connect(lambda _vb, p=plot, v=speed_view: _match_geometry(p, v))
+            plot.vb.sigResized.connect(lambda _vb, p=plot, v=speed_view: match_geometry(p, v))
             self._speed_views.append(speed_view)
             self._speed_curves.append(speed)
 
@@ -139,12 +140,12 @@ class TraceView(pg.GraphicsLayoutWidget):
         gap_after = kin.gap_after[start:stop]
         self._start, self._times = start, t
         t_range = _padded(float(t[0]), float(t[-1]), 0.01, minimum_span=1.0)
-        self._plots[0].setTitle(text.window_title(session), size="10pt", color=_TEXT_COLOR)
+        self._plots[0].setTitle(text.window_title(session), size="10pt", color=TEXT_COLOR)
 
         for axis, plot in enumerate(self._plots):
             trace = kin.position(axis)[start:stop]
             valid = np.isfinite(trace)
-            _set_curve(self._position_curves[axis], t, trace, gap_after)
+            set_curve(self._position_curves[axis], t, trace, gap_after)
             low, high = _span(trace[valid])
             headroom = 0.16 if axis == AXIS_X else 0.08  # the top plot carries the type names
             y_range = (low - 0.08 * (high - low), high + headroom * (high - low))
@@ -156,11 +157,11 @@ class TraceView(pg.GraphicsLayoutWidget):
             zip(self._speed_views, self._speed_curves, strict=True)
         ):
             speed = np.abs((kin.vx, kin.vy)[axis][start:stop])
-            _set_curve(curve, t, speed, gap_after)
+            set_curve(curve, t, speed, gap_after)
             finite = speed[np.isfinite(speed)]
             top = float(finite.max()) if finite.size and finite.max() > 0 else 1.0
             view.setYRange(0, top * 1.08, padding=0)
-            _match_geometry(self._plots[axis], view)
+            match_geometry(self._plots[axis], view)
 
         self._draw_labels(session, start, stop)
         self._draw_selection(session, start, stop)
@@ -233,7 +234,7 @@ class TraceView(pg.GraphicsLayoutWidget):
             symbolPen=pg.mkPen(color),
             symbolBrush=pg.mkBrush(color),
         )
-        _set_curve(
+        set_curve(
             item,
             session.recording.t[span],
             session.kinematics.position(axis)[span],
@@ -307,13 +308,13 @@ class TraceView(pg.GraphicsLayoutWidget):
 
 
 # --------------------------------------------------------------------- helpers
-def _match_geometry(plot: pg.PlotItem, view: pg.ViewBox) -> None:
+def match_geometry(plot: pg.PlotItem, view: pg.ViewBox) -> None:
     """Keep the speed view exactly over the plot it belongs to."""
     view.setGeometry(plot.vb.sceneBoundingRect())
     view.linkedViewChanged(plot.vb, view.XAxis)
 
 
-def _set_curve(
+def set_curve(
     curve: pg.PlotDataItem, t: np.ndarray, values: np.ndarray, gap_after: np.ndarray
 ) -> None:
     """Show the valid samples; join neighbours only, never across a gap."""

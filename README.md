@@ -20,7 +20,10 @@ output and agrees to rounding error.
 | Sessions: autosave, continue, undo, review status | done |
 | Import of label files made with the MATLAB GUI (V10, V11, V12) | done |
 | Labelling window | done |
-| Event and recording tables for reporting | next |
+| Analysis plots: one event close up, peak speed against amplitude | done, matches MATLAB V12 |
+| Recording and event tables for reporting | done |
+| Packaging and user guide | next |
+| Power BI dashboard over all recordings | planned |
 
 ## Requirements
 
@@ -77,11 +80,40 @@ after every change; the status bar shows the time of the last save.
 | Ctrl+Z | clear the selection, or else remove the last label |
 | Ctrl+L | continue from the last saved session |
 | Ctrl+R | mark the recording as reviewed |
+| Ctrl+P | plot the selection, or else the last label, close up |
+| Ctrl+M | plot peak speed against amplitude for one event type |
+| Ctrl+E | export the recording and event tables |
 | Ctrl+O | open another recording |
 | F1 | help |
 
 File > Import MATLAB labels reads a label file made with the MATLAB GUI (see
 below). File > Show results folder opens the folder with the session files.
+
+### Analysis plots
+
+**Plot event** (Ctrl+P) shows the selection, or else the last label, close up:
+the trace of the plot it was selected on, the 2D speed on the right axis, the
+peak speed and the mid point of the event. While it is open it follows the
+selection.
+
+![One saccade close up: position and 2D speed](docs/event-close-up.png)
+
+**Analysis > Peak speed vs amplitude** (Ctrl+M) plots the peak 2D speed of
+every event of one type against its 2D amplitude, with a fitted straight line.
+Events whose distance from the line is an outlier (more than 3 scaled MAD from
+the median distance) are drawn hollow and left out of the line. Events over
+invalid data have no amplitude or speed; the line under the plot says how many
+were not shown.
+
+![Peak speed against amplitude for the saccades, with the fitted line](docs/peak-speed-vs-amplitude.png)
+
+Both windows have a **Save picture** button (PNG, twice the screen resolution).
+The second plot can also be made from a saved session, without opening the
+recording:
+
+```powershell
+uv run eyelabel plot --type Saccade
+```
 
 ### Other commands
 
@@ -118,6 +150,59 @@ did with each label:
 - the same samples in two lists keep the first type, and the conflict is listed;
 - a label that cannot be used (one sample, outside the recording) is left out,
   with the reason.
+
+## Tables for reporting
+
+**Export tables** (Ctrl+E, or the command below) writes two files into the
+results folder, for all recordings in it:
+
+```powershell
+uv run eyelabel export
+```
+
+| File | One row per | Linked by |
+| --- | --- | --- |
+| `recordings.csv` | recording | `recording_id` (unique) |
+| `events.csv` | labelled event | `recording_id` |
+
+`recording_id` is the subject id and the eye, for example `Sub02_left`. For
+each recording the newest session file counts, the one "Continue last session"
+would load; `recordings.csv` names the file that was used. A recording appears
+once it has a saved session. The tables are made from the session files alone,
+so the recordings do not have to be on the computer.
+
+`recordings.csv`:
+
+| Column | Meaning |
+| --- | --- |
+| `recording_id` | subject id and eye |
+| `subject_id`, `eye`, `recording_file` | which recording |
+| `sampling_rate_hz`, `trial_count` | |
+| `duration_s` | first to last sample |
+| `valid_duration_s`, `valid_duration_min` | time with a valid gaze position: the denominator for event rates |
+| `event_count` | number of labels |
+| `review_status` | Not started, In progress or Reviewed |
+| `session_file`, `saved_at`, `app_version` | where the row comes from |
+
+`events.csv`:
+
+| Column | Meaning |
+| --- | --- |
+| `recording_id`, `event_number` | which recording; position in the order of labelling |
+| `event_type` | Saccade, Smooth, ... |
+| `plot` | plot the event was selected on: x, y or pupil |
+| `start_time_s`, `end_time_s`, `duration_ms` | |
+| `amplitude_2d_deg`, `amplitude_x_deg`, `amplitude_y_deg` | end minus start |
+| `amplitude_on_plot`, `mean_velocity_on_plot` | on the selected plot (deg and deg/s, or pupil units) |
+| `peak_speed_2d_deg_s`, `peak_acceleration_2d_deg_s2` | |
+| `peak_speed_on_axis_deg_s`, `peak_acceleration_on_axis_deg_s2` | on the selected gaze axis; empty for the pupil plot |
+| `start_index`, `end_index` | samples, counted from 0; `end_index` is the last sample |
+| `window`, `labelled_at` | window on screen and time when it was labelled |
+
+The files are comma-separated, UTF-8 with a byte order mark, with a point as
+decimal sign and 6 decimals. A number that could not be measured (an event over
+invalid data) is an empty cell. If a file is open in Excel it cannot be
+replaced: close it there and export again.
 
 ## Session files
 
@@ -165,8 +250,14 @@ recording: one as V11 saved them (with GUI handles, and the mistakes V11
 allowed), one autosaved by V12. To rebuild them, run
 `tools/make_legacy_fixtures.m` in MATLAB.
 
-`tests/test_gui_window.py` drives the real window (mouse clicks, keys, menus)
-without a screen, so the tests also run on a machine with no display.
+`tests/test_analysis.py` compares the fitted line of the peak speed against
+amplitude plot, and which events are left out of it, with MATLAB V12 on eight
+sets of made-up events (`tests/data/matlab_v12_main_sequence.mat`, rebuilt by
+`tools/make_analysis_reference.m`).
+
+`tests/test_gui_window.py` and `tests/test_gui_charts.py` drive the real
+windows (mouse clicks, keys, menus) without a screen, so the tests also run on
+a machine with no display.
 
 ## Layout
 
@@ -179,6 +270,8 @@ src/eyelabel/
     windowing.py    how the recording is cut into windows
     session.py      the labelling rules: select, label, undo, navigate, review status
     storage.py      session files: autosave, read, continue
+    analysis.py     the numbers behind the analysis plots
+    export.py       the recording and event tables for reporting
     legacy.py       import of label files made with the MATLAB GUI
     matfile.py      reading .mat files
     cli.py          the eyelabel command
@@ -186,6 +279,7 @@ src/eyelabel/
         app.py          start the window
         main_window.py  menus, keys, status bar, opening and saving
         plots.py        the three plots, labels and selection
+        charts.py       the analysis plots, each in its own window
         side_panel.py   event buttons, measurements, navigation, counts
         dialogs.py      the Open recording dialog
         text.py         the words and numbers shown
@@ -196,4 +290,4 @@ tools/              MATLAB scripts that write the test reference files
 
 ## Data
 
-Recordings and results are never committed (see `.gitignore`).
+Recordings, results and exported tables are never committed (see `.gitignore`).

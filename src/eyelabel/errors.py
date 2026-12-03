@@ -17,3 +17,7 @@ class DataError(EyeLabelError):
 
 class SessionError(EyeLabelError):
     """A session file (the autosave of the labels) cannot be written or read."""
+
+
+class ExportError(EyeLabelError):
+    """The reporting tables cannot be written."""

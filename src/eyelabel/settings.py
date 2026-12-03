@@ -23,6 +23,8 @@ DEFAULT_EVENT_TYPES: tuple[str, ...] = (
     "Noise",
 )
 EYES: tuple[str, ...] = ("left", "right")
+#: Folder with the session files, inside the folder of a subject (as in V12).
+SESSION_FOLDER = "tmpResults"
 DEGREE_CONVERSIONS: tuple[str, ...] = ("atan", "linear")
 
 #: Layout of the TOML file: section -> key -> name of the Settings field.
@@ -100,12 +102,7 @@ class Settings:
     @property
     def session_dir(self) -> Path:
         """Folder of this subject's autosaves (same layout as V12)."""
-        return self.results_root / self.subject_id / "tmpResults"
-
-    @property
-    def export_dir(self) -> Path:
-        """Folder offered for the full export of this subject."""
-        return self.results_root / self.subject_id
+        return self.results_root / self.subject_id / SESSION_FOLDER
 
     # ------------------------------------------------------------- conversion
     @classmethod

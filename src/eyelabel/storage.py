@@ -135,13 +135,19 @@ def session_document(session: Session, saved_at: datetime | None = None) -> dict
 def write_session(path: Path, session: Session, saved_at: datetime | None = None) -> None:
     """Write a session file. A crash cannot leave half a file behind."""
     text = json.dumps(session_document(session, saved_at), indent=2, allow_nan=False)
-    temporary = path.with_name(path.name + ".tmp")
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        temporary.write_text(text + "\n", encoding="utf-8")
-        _replace(temporary, path)
+        write_text_safely(path, text + "\n")
     except OSError as exc:
         raise SessionError(f"AUTOSAVE FAILED: {path.name} could not be written ({exc}).") from exc
+
+
+def write_text_safely(path: Path, text: str, encoding: str = "utf-8") -> None:
+    """Write next to the target, then swap: a crash cannot leave half a file behind."""
+    temporary = path.with_name(path.name + ".tmp")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(temporary, "w", encoding=encoding, newline="") as file:
+        file.write(text)
+    _replace(temporary, path)
 
 
 def _replace(temporary: Path, path: Path) -> None:

@@ -4,6 +4,8 @@
     eyelabel label [--settings eyelabel.toml] [recording.mat]
     eyelabel info [--settings eyelabel.toml] [recording.mat]
     eyelabel sessions [--settings eyelabel.toml]
+    eyelabel export [--settings eyelabel.toml] [--out folder]
+    eyelabel plot [--type Saccade] [--session file.json] [--settings eyelabel.toml]
     eyelabel import-matlab old_labels.mat [recording.mat] [--settings eyelabel.toml]
     eyelabel --version
 
@@ -22,6 +24,7 @@ from pathlib import Path
 
 from eyelabel import __version__
 from eyelabel.errors import EyeLabelError, SessionError
+from eyelabel.export import export_tables
 from eyelabel.kinematics import compute_kinematics
 from eyelabel.legacy import import_legacy_labels
 from eyelabel.recording import load_recording
@@ -55,6 +58,32 @@ def build_parser() -> argparse.ArgumentParser:
     sessions = commands.add_parser("sessions", help="list the saved sessions of the subject")
     _add_settings_option(sessions)
     sessions.set_defaults(run=_run_sessions)
+
+    export = commands.add_parser(
+        "export",
+        help="write the recording and event tables of all recordings (for reporting)",
+        description=(
+            "Write recordings.csv (one row per recording) and events.csv (one row per "
+            "event) from the newest saved session of every recording in the results "
+            "folder. The two tables are linked by recording_id."
+        ),
+    )
+    export.add_argument("--out", type=Path, help="folder for the tables (default: results folder)")
+    _add_settings_option(export)
+    export.set_defaults(run=_run_export)
+
+    plot = commands.add_parser(
+        "plot",
+        help="peak speed against amplitude for one event type, from a saved session",
+        description=(
+            "Show peak speed against amplitude for the events of one type, with a fitted "
+            "line. Uses the newest saved session of the subject, or the session file given."
+        ),
+    )
+    plot.add_argument("--type", dest="event_type", help="event type (default: the first type)")
+    plot.add_argument("--session", type=Path, help="session file (default: the newest)")
+    _add_settings_option(plot)
+    plot.set_defaults(run=_run_plot)
 
     importer = commands.add_parser(
         "import-matlab",
@@ -153,6 +182,34 @@ def _run_sessions(args: argparse.Namespace) -> int:
             f"window {saved.current_window} of {saved.window_count}"
         )
     return 0
+
+
+def _run_export(args: argparse.Namespace) -> int:
+    settings = load_settings(args.settings)
+    report = export_tables(settings.results_root, args.out)
+    print(report.summary())
+    return 0 if report.sessions else 1
+
+
+def _run_plot(args: argparse.Namespace) -> int:
+    settings = load_settings(args.settings)
+    path = args.session
+    if path is None:
+        files = list_session_files(settings.session_dir)
+        if not files:
+            raise SessionError(
+                f"No saved sessions for {settings.subject_id} in {settings.session_dir}"
+            )
+        path = files[-1]
+    saved = read_session(path)
+    used = {event.type for event in saved.events}
+    types = (*settings.event_types, *sorted(used - set(settings.event_types)))
+    event_type = args.event_type or types[0]
+    if event_type not in types:
+        raise EyeLabelError(f'No event type "{event_type}". Choose one of: {", ".join(types)}.')
+    from eyelabel.gui.app import run_main_sequence  # Qt is only loaded here
+
+    return run_main_sequence(saved, types, event_type)
 
 
 def _run_import(args: argparse.Namespace) -> int:

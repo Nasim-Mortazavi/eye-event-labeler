@@ -10,6 +10,7 @@ dist/
 
 # Participant data and results never go into the repository
 *.mat
+*.csv
 Results/
 *.log
 

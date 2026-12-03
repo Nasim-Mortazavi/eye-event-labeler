@@ -123,3 +123,32 @@ def qapp():
     from eyelabel.gui.app import create_application
 
     return create_application()
+
+
+@pytest.fixture
+def tidy_windows(qapp):
+    """Afterwards, close and remove every window the test opened."""
+    from .gui_support import remove_own_windows
+
+    yield
+    remove_own_windows(qapp)
+
+
+@pytest.fixture
+def empty_window(qapp, tidy_windows):
+    """The labelling window with nothing open; its dialogs are recorded, not shown."""
+    from .gui_support import Window
+
+    window = Window()
+    window.resize(1300, 820)
+    window.show()
+    qapp.processEvents()
+    return window
+
+
+@pytest.fixture
+def window(empty_window, reference_settings, qapp):
+    """The window with the made-up reference recording open (7 windows of 2 s)."""
+    assert empty_window.open_session(reference_settings)
+    qapp.processEvents()
+    return empty_window
