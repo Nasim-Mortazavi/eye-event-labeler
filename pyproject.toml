@@ -4,7 +4,9 @@ dynamic = ["version"]
 description = "Hand-label eye-movement events (saccade, pursuit, fixation, OKN) on Tobii gaze recordings."
 readme = "README.md"
 requires-python = ">=3.11"
-authors = [{ name = "Nasim" }]
+authors = [{ name = "Nasim Mortazavi" }]
+license = "MIT"
+license-files = ["LICENSE"]
 keywords = ["eye tracking", "saccade", "annotation", "Tobii"]
 classifiers = [
     "Development Status :: 3 - Alpha",

@@ -191,3 +191,7 @@ tools/              the standalone program build; MATLAB scripts that write the 
 ## Data
 
 Recordings, results and exported tables are never committed (see `.gitignore`).
+
+## License
+
+MIT, see [LICENSE](LICENSE).
