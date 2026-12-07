@@ -1,0 +1,13 @@
+﻿recording_id,subject_id,eye,recording_file,sampling_rate_hz,trial_count,duration_s,valid_duration_s,valid_duration_min,event_count,review_status,session_file,saved_at,app_version
+Demo01_left,Demo01,left,CircleMaze_Demo01.mat,250.0,8,330.496,313.156,5.219267,391,Reviewed,Session_2026-11-02_09-00-00.json,2026-11-02T09:48:19,0.1.0
+Demo02_left,Demo02,left,CircleMaze_Demo02.mat,250.0,8,330.496,315.444,5.2574,380,Reviewed,Session_2026-11-02_12-00-00.json,2026-11-02T12:48:50,0.1.0
+Demo03_right,Demo03,right,CircleMaze_Demo03.mat,250.0,6,247.496,235.676,3.927933,309,Reviewed,Session_2026-11-03_09-00-00.json,2026-11-03T09:39:08,0.1.0
+Demo04_left,Demo04,left,CircleMaze_Demo04.mat,250.0,7,288.996,276.7,4.611667,279,Reviewed,Session_2026-11-03_12-00-00.json,2026-11-03T12:35:17,0.1.0
+Demo05_left,Demo05,left,CircleMaze_Demo05.mat,250.0,7,288.996,271.064,4.517733,377,Reviewed,Session_2026-11-04_09-00-00.json,2026-11-04T09:46:35,0.1.0
+Demo06_right,Demo06,right,CircleMaze_Demo06.mat,250.0,7,288.996,273.84,4.564,366,Reviewed,Session_2026-11-04_12-00-00.json,2026-11-04T12:46:10,0.1.0
+Demo07_left,Demo07,left,CircleMaze_Demo07.mat,250.0,5,205.996,195.076,3.251267,236,Reviewed,Session_2026-11-05_09-00-00.json,2026-11-05T09:29:49,0.1.0
+Demo08_left,Demo08,left,CircleMaze_Demo08.mat,250.0,9,371.996,353.788,5.896467,446,Reviewed,Session_2026-11-05_12-00-00.json,2026-11-05T12:55:07,0.1.0
+Demo09_left,Demo09,left,CircleMaze_Demo09.mat,250.0,8,330.496,314.124,5.2354,232,In progress,Session_2026-11-06_09-00-00.json,2026-11-06T09:28:27,0.1.0
+Demo10_right,Demo10,right,CircleMaze_Demo10.mat,250.0,7,288.996,272.832,4.5472,121,In progress,Session_2026-11-06_12-00-00.json,2026-11-06T12:15:40,0.1.0
+Demo11_left,Demo11,left,CircleMaze_Demo11.mat,250.0,8,330.496,315.008,5.250133,55,In progress,Session_2026-11-07_09-00-00.json,2026-11-07T09:06:57,0.1.0
+Demo12_left,Demo12,left,CircleMaze_Demo12.mat,250.0,6,247.496,235.148,3.919133,0,Not started,Session_2026-11-07_12-00-00.json,2026-11-07T12:00:05,0.1.0

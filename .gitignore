@@ -16,6 +16,8 @@ Results/
 
 # ...except the small made-up reference recording used by the tests
 !tests/data/*.mat
+# ...and the made-up tables behind the Power BI dashboard (tools/make_demo_data.py)
+!powerbi/sample-data/*.csv
 
 # Local settings (copy eyelabel.example.toml to eyelabel.toml)
 eyelabel.toml

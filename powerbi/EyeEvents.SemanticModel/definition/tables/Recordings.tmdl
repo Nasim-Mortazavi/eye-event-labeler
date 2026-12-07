@@ -1,0 +1,162 @@
+table Recordings
+	lineageTag: ff8ae1e8-b0ff-505c-93af-377f4fcdcef9
+
+	measure 'Number of recordings' = COUNTROWS(Recordings)
+		formatString: #,0
+		lineageTag: 46b1e4d4-dded-5b40-8dfb-5e551ce3da1d
+
+	measure 'Reviewed recordings' = CALCULATE(COUNTROWS(Recordings), KEEPFILTERS(Recordings[Review status] = "Reviewed")) + 0
+		formatString: #,0
+		lineageTag: 1759bf51-15fa-5403-bc18-30eacbfd2496
+
+	measure Reviewed =
+			VAR recordings = [Number of recordings]
+			VAR reviewed = [Reviewed recordings]
+			RETURN
+			    IF(
+			        recordings > 0,
+			        FORMAT(reviewed, "#,0") & " of " & FORMAT(recordings, "#,0")
+			            & "  (" & FORMAT(DIVIDE(reviewed, recordings), "0%") & ")"
+			    )
+		lineageTag: ba3bf7bb-2964-504b-a6eb-68abd5f17836
+
+	measure 'Valid recording time (min)' = SUM(Recordings[Valid duration (min)])
+		formatString: #,0
+		lineageTag: 1cfa052f-76e2-5298-997c-f653bcc69242
+
+	column 'Recording ID'
+		dataType: string
+		lineageTag: 69569d26-4b44-5ad5-aa82-c6c3d46cd17d
+		summarizeBy: none
+		sourceColumn: Recording ID
+
+		annotation SummarizationSetBy = User
+
+	column Subject
+		dataType: string
+		lineageTag: 698ec9b7-23e2-508d-867d-af681700ffdf
+		summarizeBy: none
+		sourceColumn: Subject
+
+		annotation SummarizationSetBy = User
+
+	column Eye
+		dataType: string
+		lineageTag: 68d448fe-288e-517f-b8d0-3b23e60d485e
+		summarizeBy: none
+		sourceColumn: Eye
+
+		annotation SummarizationSetBy = User
+
+	column 'Recording file'
+		dataType: string
+		lineageTag: 2905e1fd-31d1-524e-8ef1-7a7ea819279c
+		summarizeBy: none
+		sourceColumn: Recording file
+
+		annotation SummarizationSetBy = User
+
+	column 'Sampling rate (Hz)'
+		dataType: double
+		formatString: 0
+		lineageTag: 8fe1b363-9cd5-5bbd-b6df-4d3507097cfd
+		summarizeBy: none
+		sourceColumn: Sampling rate (Hz)
+
+		annotation SummarizationSetBy = User
+
+	column Trials
+		dataType: int64
+		formatString: 0
+		lineageTag: 815fec41-b42c-5f87-b876-ea4f1a4d5d3c
+		summarizeBy: sum
+		sourceColumn: Trials
+
+		annotation SummarizationSetBy = User
+
+	column 'Duration (s)'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 90b6ba9b-8fea-5ae7-8983-73566ac33c19
+		summarizeBy: sum
+		sourceColumn: Duration (s)
+
+		annotation SummarizationSetBy = User
+
+	column 'Valid duration (s)'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 3da0a2be-bde7-5e24-8317-48b1f5f4984f
+		summarizeBy: sum
+		sourceColumn: Valid duration (s)
+
+		annotation SummarizationSetBy = User
+
+	column 'Valid duration (min)'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 332fc7d1-f724-5972-9d00-6443bafe7110
+		summarizeBy: sum
+		sourceColumn: Valid duration (min)
+
+		annotation SummarizationSetBy = User
+
+	column 'Labelled events'
+		dataType: int64
+		formatString: #,0
+		lineageTag: faa613e8-787d-5875-b573-a9c01fea1b53
+		summarizeBy: sum
+		sourceColumn: Labelled events
+
+		annotation SummarizationSetBy = User
+
+	column 'Review status'
+		dataType: string
+		lineageTag: 185051e4-f80d-51e2-9c06-a66bad6ecb45
+		summarizeBy: none
+		sourceColumn: Review status
+
+		annotation SummarizationSetBy = User
+
+	column 'Session file'
+		dataType: string
+		lineageTag: 1d599ada-a8ad-55bf-b2b7-0e4f93f13e3e
+		summarizeBy: none
+		sourceColumn: Session file
+
+		annotation SummarizationSetBy = User
+
+	column 'Saved at'
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 9e4decf9-0438-5cc8-a396-61ff39f8e6de
+		summarizeBy: none
+		sourceColumn: Saved at
+
+		annotation SummarizationSetBy = User
+
+	column 'App version'
+		dataType: string
+		lineageTag: b03c28ad-36a9-5237-a2d9-c841e1775d87
+		summarizeBy: none
+		sourceColumn: App version
+
+		annotation SummarizationSetBy = User
+
+	partition Recordings = m
+		mode: import
+		source =
+				let
+				    // DataFolder: a folder on this computer or a web address (see Transform data > Edit parameters)
+				    Source = if Text.StartsWith(DataFolder, "http") then Web.Contents(DataFolder & "/recordings.csv")
+				        else File.Contents(Text.TrimEnd(DataFolder, "\") & "\recordings.csv"),
+				    Csv = Csv.Document(Source, [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Csv, [PromoteAllScalars = true]),
+				    // a number that could not be measured is an empty cell
+				    Blanks = Table.TransformColumns(Headers, {}, each if _ = "" then null else _),
+				    Renamed = Table.RenameColumns(Blanks, {{"recording_id", "Recording ID"}, {"subject_id", "Subject"}, {"eye", "Eye"}, {"recording_file", "Recording file"}, {"sampling_rate_hz", "Sampling rate (Hz)"}, {"trial_count", "Trials"}, {"duration_s", "Duration (s)"}, {"valid_duration_s", "Valid duration (s)"}, {"valid_duration_min", "Valid duration (min)"}, {"event_count", "Labelled events"}, {"review_status", "Review status"}, {"session_file", "Session file"}, {"saved_at", "Saved at"}, {"app_version", "App version"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {{"Recording ID", type text}, {"Subject", type text}, {"Eye", type text}, {"Recording file", type text}, {"Sampling rate (Hz)", type number}, {"Trials", Int64.Type}, {"Duration (s)", type number}, {"Valid duration (s)", type number}, {"Valid duration (min)", type number}, {"Labelled events", Int64.Type}, {"Review status", type text}, {"Session file", type text}, {"Saved at", type datetime}, {"App version", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

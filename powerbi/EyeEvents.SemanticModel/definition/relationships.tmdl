@@ -1,0 +1,3 @@
+relationship 905a89b8-c33b-5c95-ba27-171a8075fd63
+	fromColumn: Events.'Recording ID'
+	toColumn: Recordings.'Recording ID'

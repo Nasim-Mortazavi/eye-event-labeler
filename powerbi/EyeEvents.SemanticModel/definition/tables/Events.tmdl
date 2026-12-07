@@ -1,0 +1,227 @@
+table Events
+	lineageTag: 4b37619c-05fd-5209-8a4d-7ef7b177e9d2
+
+	measure 'Number of events' = COUNTROWS(Events)
+		formatString: #,0
+		lineageTag: a098a71e-2371-5478-ac34-4b8b7805db83
+
+	measure 'Events per minute (reviewed)' =
+			-- only recordings marked as reviewed are fully labelled
+			DIVIDE(
+			    CALCULATE([Number of events], KEEPFILTERS(Recordings[Review status] = "Reviewed")),
+			    CALCULATE([Valid recording time (min)], KEEPFILTERS(Recordings[Review status] = "Reviewed"))
+			)
+		formatString: 0.0
+		lineageTag: cd70a1b3-0da7-5807-b609-5034c6b7bf8b
+
+	measure 'Saccade amplitude (deg)' = CALCULATE(SUM(Events[Amplitude (deg)]), KEEPFILTERS(Events[Event type] = "Saccade"))
+		formatString: 0.0
+		lineageTag: 70543d11-d4b8-57c8-b69b-f7851894fd0a
+
+	measure 'Saccade peak speed (deg/s)' = CALCULATE(SUM(Events[Peak speed (deg/s)]), KEEPFILTERS(Events[Event type] = "Saccade"))
+		formatString: #,0
+		lineageTag: d4437bae-277d-518f-a0a9-206f341663ad
+
+	column 'Recording ID'
+		dataType: string
+		lineageTag: 4ade6d4c-840c-5a05-baf5-e942cf49d769
+		summarizeBy: none
+		sourceColumn: Recording ID
+
+		annotation SummarizationSetBy = User
+
+	column 'Event number'
+		dataType: int64
+		formatString: 0
+		lineageTag: 75077977-cf5d-548e-8028-cc190209f16f
+		summarizeBy: none
+		sourceColumn: Event number
+
+		annotation SummarizationSetBy = User
+
+	column 'Event type'
+		dataType: string
+		lineageTag: 397c5425-80b9-5f05-8d31-1a5ac3b186bc
+		summarizeBy: none
+		sourceColumn: Event type
+
+		annotation SummarizationSetBy = User
+
+	column Plot
+		dataType: string
+		lineageTag: 4c0ff5a9-65bb-54f4-812f-ef63be9725d6
+		summarizeBy: none
+		sourceColumn: Plot
+
+		annotation SummarizationSetBy = User
+
+	column 'Start (s)'
+		dataType: double
+		formatString: 0.000
+		lineageTag: 1c16770a-5d27-52b1-9959-239305c107d0
+		summarizeBy: none
+		sourceColumn: Start (s)
+
+		annotation SummarizationSetBy = User
+
+	column 'End (s)'
+		dataType: double
+		formatString: 0.000
+		lineageTag: e54dc678-1fd9-5256-bf95-6d6322126fe0
+		summarizeBy: none
+		sourceColumn: End (s)
+
+		annotation SummarizationSetBy = User
+
+	column 'Duration (ms)'
+		dataType: double
+		formatString: 0.0
+		lineageTag: ed12ed4c-986a-5bd4-88c7-a47aa20742b5
+		summarizeBy: average
+		sourceColumn: Duration (ms)
+
+		annotation SummarizationSetBy = User
+
+	column 'Amplitude (deg)'
+		dataType: double
+		formatString: 0.00
+		lineageTag: f622e58b-46be-57b6-b8fd-9a3bed5c4772
+		summarizeBy: average
+		sourceColumn: Amplitude (deg)
+
+		annotation SummarizationSetBy = User
+
+	column 'Amplitude x (deg)'
+		dataType: double
+		formatString: 0.00
+		lineageTag: ce78eb60-34a9-5723-881c-88c9d852d47f
+		summarizeBy: average
+		sourceColumn: Amplitude x (deg)
+
+		annotation SummarizationSetBy = User
+
+	column 'Amplitude y (deg)'
+		dataType: double
+		formatString: 0.00
+		lineageTag: fea367e6-ef5c-5c6c-bc22-a97f3622d781
+		summarizeBy: average
+		sourceColumn: Amplitude y (deg)
+
+		annotation SummarizationSetBy = User
+
+	column 'Amplitude on plot'
+		dataType: double
+		formatString: 0.00
+		lineageTag: a41b399b-4518-5bfc-b0ab-dae7a6c6d42f
+		summarizeBy: average
+		sourceColumn: Amplitude on plot
+
+		annotation SummarizationSetBy = User
+
+	column 'Mean velocity on plot'
+		dataType: double
+		formatString: 0.0
+		lineageTag: 1644cc12-431d-5c7f-8e80-41106f59f7e1
+		summarizeBy: average
+		sourceColumn: Mean velocity on plot
+
+		annotation SummarizationSetBy = User
+
+	column 'Peak speed (deg/s)'
+		dataType: double
+		formatString: #,0
+		lineageTag: a5b67ed5-0f71-5f12-bc76-68249dc600b1
+		summarizeBy: average
+		sourceColumn: Peak speed (deg/s)
+
+		annotation SummarizationSetBy = User
+
+	column 'Peak speed on axis (deg/s)'
+		dataType: double
+		formatString: #,0
+		lineageTag: 8583d184-c267-5708-842f-a5e651d674c5
+		summarizeBy: average
+		sourceColumn: Peak speed on axis (deg/s)
+
+		annotation SummarizationSetBy = User
+
+	column 'Peak acceleration (deg/s²)'
+		dataType: double
+		formatString: #,0
+		lineageTag: 57444b4f-f971-5e3b-a133-219fa177d0c8
+		summarizeBy: average
+		sourceColumn: Peak acceleration (deg/s²)
+
+		annotation SummarizationSetBy = User
+
+	column 'Peak acceleration on axis (deg/s²)'
+		dataType: double
+		formatString: #,0
+		lineageTag: dffd0583-5d3a-59b1-97df-1bf370e0169b
+		summarizeBy: average
+		sourceColumn: Peak acceleration on axis (deg/s²)
+
+		annotation SummarizationSetBy = User
+
+	column 'Start sample'
+		dataType: int64
+		formatString: 0
+		lineageTag: 5c2b0db8-ea47-55f2-9261-ffa142e6c22e
+		summarizeBy: none
+		sourceColumn: Start sample
+
+		annotation SummarizationSetBy = User
+
+	column 'End sample'
+		dataType: int64
+		formatString: 0
+		lineageTag: 14c0855d-3ab9-5652-8aff-3853da6095ed
+		summarizeBy: none
+		sourceColumn: End sample
+
+		annotation SummarizationSetBy = User
+
+	column Window
+		dataType: int64
+		formatString: 0
+		lineageTag: 98b8f4ce-1dc7-537b-b122-4560e5c96fde
+		summarizeBy: none
+		sourceColumn: Window
+
+		annotation SummarizationSetBy = User
+
+	column 'Labelled at'
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 76eb06a1-14bc-53cc-ab43-24c54f14256b
+		summarizeBy: none
+		sourceColumn: Labelled at
+
+		annotation SummarizationSetBy = User
+
+	column 'Event key'
+		dataType: string
+		lineageTag: ab745b08-3a8e-5b0d-af4e-474ab404e9a1
+		summarizeBy: none
+		sourceColumn: Event key
+
+		annotation SummarizationSetBy = User
+
+	partition Events = m
+		mode: import
+		source =
+				let
+				    // DataFolder: a folder on this computer or a web address (see Transform data > Edit parameters)
+				    Source = if Text.StartsWith(DataFolder, "http") then Web.Contents(DataFolder & "/events.csv")
+				        else File.Contents(Text.TrimEnd(DataFolder, "\") & "\events.csv"),
+				    Csv = Csv.Document(Source, [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Csv, [PromoteAllScalars = true]),
+				    // a number that could not be measured is an empty cell
+				    Blanks = Table.TransformColumns(Headers, {}, each if _ = "" then null else _),
+				    Renamed = Table.RenameColumns(Blanks, {{"recording_id", "Recording ID"}, {"event_number", "Event number"}, {"event_type", "Event type"}, {"plot", "Plot"}, {"start_time_s", "Start (s)"}, {"end_time_s", "End (s)"}, {"duration_ms", "Duration (ms)"}, {"amplitude_2d_deg", "Amplitude (deg)"}, {"amplitude_x_deg", "Amplitude x (deg)"}, {"amplitude_y_deg", "Amplitude y (deg)"}, {"amplitude_on_plot", "Amplitude on plot"}, {"mean_velocity_on_plot", "Mean velocity on plot"}, {"peak_speed_2d_deg_s", "Peak speed (deg/s)"}, {"peak_speed_on_axis_deg_s", "Peak speed on axis (deg/s)"}, {"peak_acceleration_2d_deg_s2", "Peak acceleration (deg/s²)"}, {"peak_acceleration_on_axis_deg_s2", "Peak acceleration on axis (deg/s²)"}, {"start_index", "Start sample"}, {"end_index", "End sample"}, {"window", "Window"}, {"labelled_at", "Labelled at"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {{"Recording ID", type text}, {"Event number", Int64.Type}, {"Event type", type text}, {"Plot", type text}, {"Start (s)", type number}, {"End (s)", type number}, {"Duration (ms)", type number}, {"Amplitude (deg)", type number}, {"Amplitude x (deg)", type number}, {"Amplitude y (deg)", type number}, {"Amplitude on plot", type number}, {"Mean velocity on plot", type number}, {"Peak speed (deg/s)", type number}, {"Peak speed on axis (deg/s)", type number}, {"Peak acceleration (deg/s²)", type number}, {"Peak acceleration on axis (deg/s²)", type number}, {"Start sample", Int64.Type}, {"End sample", Int64.Type}, {"Window", Int64.Type}, {"Labelled at", type datetime}}, "en-US"),
+				    Keyed = Table.AddColumn(Typed, "Event key", each [Recording ID] & " #" & Text.From([Event number]), type text)
+				in
+				    Keyed
+
+	annotation PBI_ResultType = Table

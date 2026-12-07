@@ -31,7 +31,7 @@ settings file and what is different from the MATLAB GUI.
 | --- | --- |
 | Labelling window, sessions, analysis plots, tables, MATLAB import | done |
 | Start without a console, standalone Windows program, user guide | done |
-| Power BI dashboard over all recordings | planned |
+| Power BI dashboard over all recordings | done |
 
 ## Start
 
@@ -114,6 +114,41 @@ review status of each recording. `events.csv` has the type, the times and
 every measured number of each event. The
 [user guide](docs/user-guide.md#6-tables-for-reporting) lists the columns.
 
+## Power BI dashboard
+
+One page over all recordings of a study, built on the two tables above.
+
+![The Power BI dashboard: totals, labelled events per recording, the saccade main sequence, event rates and the recordings table](docs/power-bi-dashboard.png)
+
+(The picture shows 12 made-up recordings.)
+
+- **Totals**: recordings, how many are reviewed, labelled events, valid
+  recording time.
+- **Labelled events per recording**, by event type.
+- **Main sequence**: saccade peak speed against amplitude, one dot per saccade.
+- **Events per minute** of valid recording, by type. Only reviewed recordings
+  count, because the others are not fully labelled.
+- **Recordings**: valid time, events and review status of each.
+- Filters for event type, eye and review status.
+
+It is a Power BI project ([PBIP](https://learn.microsoft.com/power-bi/developer/projects/projects-overview)):
+plain text files in `powerbi/`, so every change shows in the history. To open
+it, install Power BI Desktop (free, Windows) and open `powerbi\EyeEvents.pbip`,
+then press **Refresh**.
+
+By default it reads the made-up tables in `powerbi/sample-data` from GitHub;
+the first refresh asks how to connect: choose **Anonymous**. To use your own
+recordings, export the tables (Ctrl+E), then in Power BI choose
+**Transform data > Edit parameters** and set **DataFolder** to your results
+folder, for example `C:\study\Results`. The parameter takes a folder on the
+computer or a web address.
+
+The made-up tables are written by the program's own export:
+
+```powershell
+uv run python tools\make_demo_data.py powerbi\sample-data
+```
+
 ## Standalone Windows program
 
 ```powershell
@@ -185,12 +220,14 @@ src/eyelabel/
         theme.py        colours and look
 docs/               the user guide and its pictures
 tests/              unit tests, window tests and the MATLAB parity tests
-tools/              the standalone program build; MATLAB scripts that write the test reference files
+tools/              the standalone program build; the demo tables; MATLAB scripts that write the test reference files
+powerbi/            the Power BI dashboard (PBIP project) and its made-up sample tables
 ```
 
 ## Data
 
 Recordings, results and exported tables are never committed (see `.gitignore`).
+The only tables in the repository are the made-up ones in `powerbi/sample-data`.
 
 ## License
 

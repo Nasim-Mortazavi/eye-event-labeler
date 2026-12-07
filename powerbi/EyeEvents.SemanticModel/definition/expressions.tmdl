@@ -1,0 +1,4 @@
+expression DataFolder = "https://raw.githubusercontent.com/Nasim-Mortazavi/eye-event-labeler/main/powerbi/sample-data" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: dac6b3fb-d2c4-569f-8939-eeff7bf235a4
+
+	annotation PBI_ResultType = Text

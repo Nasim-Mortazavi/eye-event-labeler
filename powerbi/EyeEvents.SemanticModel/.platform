@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "EyeEvents"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "a2def7af-3d2e-52bc-8a31-3606f0318465"
+  }
+}

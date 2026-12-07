@@ -39,6 +39,9 @@ the same workflow, the same settings and the same numbers.
   `Eye Event Labeler.cmd`, and a script that builds a standalone Windows
   program for computers without Python.
 - **User guide** (`docs/user-guide.md`).
+- **Power BI dashboard** (`powerbi/EyeEvents.pbip`): one page over all
+  recordings, built on `recordings.csv` and `events.csv`, with made-up sample
+  tables written by `tools/make_demo_data.py`.
 
 ### Different from the MATLAB GUI
 
