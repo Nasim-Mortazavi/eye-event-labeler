@@ -3,10 +3,6 @@
 Hand-label eye-movement events (saccade, smooth pursuit, fixation, OKN, noise) on
 Tobii gaze recordings, and measure each one from the data.
 
-It is the Python version of the MATLAB "eye event selection" GUI (V12). Same
-workflow, same settings, same numbers: the engine is tested against MATLAB V12
-output and agrees to rounding error.
-
 ![The labelling window: three plots with labelled events, and the panel with the event buttons](docs/labelling-window.png)
 
 (The picture shows a made-up recording.)
